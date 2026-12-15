@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { db, checkStorageAvailability } from '@/database/db';
+import { db, checkStorageAvailability, eraseAllApplicationData } from '@/database/db';
 import type { AppPreferences, SaveStatus } from '@/types/wedding';
 import { applyColorTheme } from '@/styles/themes';
 import {
@@ -30,6 +30,7 @@ interface AppState {
   setMobileMenuOpen: (open: boolean) => void;
   openDemoUpgradeModal: (featureName: string) => void;
   closeDemoUpgradeModal: () => void;
+  eraseAllData: () => Promise<void>;
   runMutation: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
@@ -162,6 +163,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ demoUpgradeModalOpen: true, demoUpgradeFeature: featureName }),
   closeDemoUpgradeModal: () =>
     set({ demoUpgradeModalOpen: false, demoUpgradeFeature: null }),
+
+  eraseAllData: async () => {
+    await eraseAllApplicationData();
+    await db.preferences.put(DEFAULT_PREFS);
+    applyColorTheme(DEFAULT_PREFS.themeId, undefined, false);
+    set({
+      preferences: DEFAULT_PREFS,
+      saveStatus: 'idle',
+      lastSavedAt: null,
+      storageError: null,
+    });
+  },
 
   runMutation: async <T,>(fn: () => Promise<T>): Promise<T> => {
     set({ saveStatus: 'saving', storageError: null });

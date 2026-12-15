@@ -24,6 +24,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/database/db';
 import {
+  DEMO_WORKSPACE_ID,
   loadDemoWedding,
   removeWorkspace,
   resetDemoWedding,
@@ -64,6 +65,7 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
   const storageQuotaBytes = useAppStore((s) => s.storageQuotaBytes);
   const refreshStorageInfo = useAppStore((s) => s.refreshStorageInfo);
   const runMutation = useAppStore((s) => s.runMutation);
+  const eraseAllData = useAppStore((s) => s.eraseAllData);
   const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
 
   const backupHistory =
@@ -76,7 +78,9 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
     useState<MergeConflictStrategy>('keep_newer');
   const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null);
   const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
+  const [confirmEraseAllOpen, setConfirmEraseAllOpen] = useState(false);
   const [deleteWsTarget, setDeleteWsTarget] = useState<{ id: string; title: string } | null>(null);
+  const hasDemoWorkspace = allWorkspaces.some((w) => w.id === DEMO_WORKSPACE_ID);
 
   const handleExportSingle = async () => {
     if (IS_DEMO_SITE) {
@@ -387,6 +391,26 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
             >
               <RefreshCw className="w-3.5 h-3.5" /> Reset Demo Data
             </Button>
+            {hasDemoWorkspace && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await runMutation(() => removeWorkspace(DEMO_WORKSPACE_ID));
+                  const remaining = allWorkspaces.filter((w) => w.id !== DEMO_WORKSPACE_ID);
+                  await setActiveWorkspace(remaining[0]?.id ?? null);
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Remove Demo
+              </Button>
+            )}
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setConfirmEraseAllOpen(true)}
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Erase All &amp; Start Fresh
+            </Button>
             <Button
               size="sm"
               onClick={() =>
@@ -681,6 +705,18 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
         title="Delete Wedding Workspace"
         message={`Permanently delete "${deleteWsTarget?.title}" and all of its guests, budget, vendors, and seating data?`}
         confirmLabel="Delete Workspace"
+      />
+
+      <ConfirmDialog
+        open={confirmEraseAllOpen}
+        onClose={() => setConfirmEraseAllOpen(false)}
+        onConfirm={async () => {
+          await eraseAllData();
+          await refreshStorageInfo();
+        }}
+        title="Erase All Data & Start Fresh"
+        message="This will permanently delete ALL wedding workspaces, demo data, guests, budgets, vendors, photos, documents, and backup history on this device so you can start completely fresh. Export a backup first if you want to keep anything."
+        confirmLabel="Erase Everything"
       />
     </div>
   );

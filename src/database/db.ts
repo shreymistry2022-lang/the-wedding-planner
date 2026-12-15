@@ -131,3 +131,19 @@ export async function deleteWorkspaceCascade(workspaceId: string): Promise<void>
     await db.workspaces.delete(workspaceId);
   });
 }
+
+export async function eraseAllApplicationData(): Promise<void> {
+  const tables = await getAllWorkspaceTables();
+  await db.transaction(
+    'rw',
+    [db.workspaces, db.preferences, db.backupHistory, ...tables],
+    async () => {
+      for (const table of tables) {
+        await table.clear();
+      }
+      await db.workspaces.clear();
+      await db.backupHistory.clear();
+      await db.preferences.clear();
+    }
+  );
+}
