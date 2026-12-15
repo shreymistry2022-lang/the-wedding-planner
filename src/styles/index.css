@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --rgb-ivory: 248 243 237;
+    --rgb-cream: 255 253 249;
+    --rgb-dusty-rose: 232 214 209;
+    --rgb-champagne: 216 195 165;
+    --rgb-sage: 217 223 209;
+    --rgb-espresso: 71 59 54;
+    --rgb-warm-grey: 130 118 109;
+    --color-ivory: #F8F3ED;
+    --color-cream: #FFFDF9;
+    --color-dusty-rose: #E8D6D1;
+    --color-champagne: #D8C3A5;
+    --color-sage: #D9DFD1;
+    --color-espresso: #473B36;
+    --color-warm-grey: #82766D;
+  }
+
+  html {
+    font-family: Inter, "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--color-espresso);
+    background-color: var(--color-ivory);
+    scroll-behavior: smooth;
+  }
+
+  html.dark .bg-white {
+    background-color: rgb(var(--rgb-cream));
+    color: rgb(var(--rgb-espresso));
+  }
+
+  html.dark input:not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: rgb(var(--rgb-ivory));
+    color: rgb(var(--rgb-espresso));
+    border-color: rgb(var(--rgb-champagne) / 0.45);
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: "Playfair Display", "Cormorant Garamond", Georgia, Cambria, "Times New Roman", serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F8F3ED;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8C3A5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #82766D;
+}
+
+/* Print utilities for reports & seating charts */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}
