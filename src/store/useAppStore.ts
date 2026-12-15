@@ -8,7 +8,12 @@ import {
   DEMO_WORKSPACE_ID,
   createOrResetDemoWorkspace,
 } from '@/database/demoData';
-import { IS_DEMO_SITE } from '@/config/appMode';
+import {
+  IS_DEMO_SITE,
+  MAX_DEMO_CHANGES,
+  getDemoChangesUsed,
+  incrementDemoChanges,
+} from '@/config/appMode';
 
 interface AppState {
   initialized: boolean;
@@ -22,6 +27,7 @@ interface AppState {
   mobileMenuOpen: boolean;
   demoUpgradeModalOpen: boolean;
   demoUpgradeFeature: string | null;
+  demoChangesUsed: number;
 
   initializeApp: () => Promise<void>;
   setActiveWorkspace: (workspaceId: string | null) => Promise<void>;
@@ -56,6 +62,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   mobileMenuOpen: false,
   demoUpgradeModalOpen: false,
   demoUpgradeFeature: null,
+  demoChangesUsed: IS_DEMO_SITE ? getDemoChangesUsed() : 0,
 
   initializeApp: async () => {
     const storage = await checkStorageAvailability();
@@ -177,26 +184,29 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   runMutation: async <T,>(fn: () => Promise<T>): Promise<T> => {
+    if (IS_DEMO_SITE) {
+      const used = getDemoChangesUsed();
+      if (used >= MAX_DEMO_CHANGES) {
+        set({
+          demoChangesUsed: used,
+          demoUpgradeModalOpen: true,
+          demoUpgradeFeature: `15-Change Preview Limit (${used}/${MAX_DEMO_CHANGES})`,
+        });
+        throw new Error('Demo preview change limit reached.');
+      }
+    }
+
     set({ saveStatus: 'saving', storageError: null });
     try {
       const result = await fn();
+      const nextUsed = IS_DEMO_SITE ? incrementDemoChanges() : get().demoChangesUsed;
       const prefs = get().preferences;
-      applyColorTheme(prefs.themeId, prefs.customThemeColors, Boolean(prefs.darkMode));
-
-    // Backfill demo couple photos if user already had the demo workspace loaded
-    const existingDemo = await db.workspaces.get(DEMO_WORKSPACE_ID);
-    if (existingDemo && !existingDemo.couplePhotoDataUrl) {
-      await db.workspaces.update(DEMO_WORKSPACE_ID, {
-        couplePhotoDataUrl: DEMO_COUPLE_PORTRAIT,
-        coupleGallery: DEMO_COUPLE_GALLERY,
-      });
-    }
-
-    const lastBackup = prefs.lastBackupAt ? new Date(prefs.lastBackupAt).getTime() : 0;
+      const lastBackup = prefs.lastBackupAt ? new Date(prefs.lastBackupAt).getTime() : 0;
       const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
       const recommendBackup = !lastBackup || Date.now() - lastBackup > sevenDaysMs;
 
       set({
+        demoChangesUsed: nextUsed,
         saveStatus: recommendBackup ? 'backup_recommended' : 'saved',
         lastSavedAt: new Date().toISOString(),
         storageError: null,

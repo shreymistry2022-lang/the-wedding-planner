@@ -27,7 +27,9 @@ import {
   ShieldCheck,
   Sun,
   Moon,
+  ExternalLink,
 } from 'lucide-react';
+import { ETSY_LISTING_URL, IS_DEMO_SITE, MAX_DEMO_CHANGES } from '@/config/appMode';
 import { COLOR_THEMES, type ThemeId } from '@/styles/themes';
 import { useAppStore } from '@/store/useAppStore';
 import { useActiveWorkspace, useAllWorkspaces } from '@/hooks/useWorkspaceData';
@@ -37,7 +39,6 @@ import { exportBackup, triggerJsonDownload } from '@/services/backup/backupServi
 import { Badge } from '@/components/common/UI';
 import { ALL_CURRENCIES } from '@/utils/currencies';
 import { resetDemoWedding, updateWeddingWorkspace } from '@/database/repositories/workspaceRepo';
-import { IS_DEMO_SITE } from '@/config/appMode';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
@@ -75,6 +76,7 @@ export function AppShell({
   const updatePreferences = useAppStore((s) => s.updatePreferences);
   const runMutation = useAppStore((s) => s.runMutation);
   const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
+  const demoChangesUsed = useAppStore((s) => s.demoChangesUsed);
   const currentThemeId = useAppStore((s) => s.preferences.themeId) || 'classic_editorial';
   const darkMode = useAppStore((s) => Boolean(s.preferences.darkMode));
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
@@ -318,21 +320,34 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0">
         {IS_DEMO_SITE && (
           <div className="bg-espresso text-cream px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 no-print">
-            <span>
-              <strong>Interactive Preview Demo:</strong> Exploring Emily &amp; Michael&apos;s
-              wedding. Backups, PDF/CSV exports &amp; private workspaces are unlocked in the Full
-              Edition.
-            </span>
-            <button
-              type="button"
-              onClick={async () => {
-                const demo = await runMutation(() => resetDemoWedding());
-                await setActiveWorkspace(demo.id);
-              }}
-              className="px-2.5 py-1 rounded-md bg-cream/15 hover:bg-cream/25 text-cream font-medium transition-colors"
-            >
-              Reset Demo
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span>
+                <strong>Customer Preview Demo:</strong>{' '}
+                {Math.max(0, MAX_DEMO_CHANGES - demoChangesUsed)} of {MAX_DEMO_CHANGES} trial
+                changes remaining.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const demo = await resetDemoWedding();
+                  await setActiveWorkspace(demo.id);
+                }}
+                className="px-2.5 py-1 rounded-md bg-cream/15 hover:bg-cream/25 text-cream font-medium transition-colors"
+              >
+                Reset Demo Data
+              </button>
+              <a
+                href={ETSY_LISTING_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-champagne text-espresso font-semibold hover:opacity-90 transition-opacity"
+              >
+                Unlock Full App on Etsy
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         )}
         {/* Top Header */}
