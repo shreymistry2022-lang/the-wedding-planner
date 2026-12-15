@@ -20,6 +20,7 @@ import { useWorkspaceBundle } from '@/hooks/useWorkspaceData';
 import { Card, PageHeader, Button } from '@/components/common/UI';
 import { formatCurrency } from '@/utils/format';
 import { formatLocalDate, formatLongLocalDate } from '@/utils/date';
+import { IS_DEMO_SITE } from '@/config/appMode';
 import {
   calculateCategoryBreakdown,
   calculateFinancialSummary,
@@ -80,6 +81,7 @@ export function ReportsPage() {
   const themeId = useAppStore((s) => s.preferences.themeId);
   const customThemeColors = useAppStore((s) => s.preferences.customThemeColors);
   const darkMode = useAppStore((s) => Boolean(s.preferences.darkMode));
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
   const activeTheme = getThemeById(themeId, customThemeColors, darkMode);
   const bundle = useWorkspaceBundle(activeWorkspaceId);
   const {
@@ -518,6 +520,10 @@ export function ReportsPage() {
   if (!workspace) return null;
 
   const exportPdf = () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('PDF Report Export');
+      return;
+    }
     const doc = new jsPDF();
     doc.setFontSize(16);
     doc.text(reportData.title, 14, 18);
@@ -538,6 +544,10 @@ export function ReportsPage() {
   };
 
   const exportCsv = () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('CSV Report Export');
+      return;
+    }
     const aoa = [reportData.headers, ...reportData.rows];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
@@ -555,7 +565,13 @@ export function ReportsPage() {
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <TableIcon className="w-3.5 h-3.5" /> Export CSV
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                IS_DEMO_SITE ? openDemoUpgradeModal('Print Report View') : window.print()
+              }
+            >
               <Printer className="w-3.5 h-3.5" /> Print View
             </Button>
             <Button size="sm" onClick={exportPdf}>

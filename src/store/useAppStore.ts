@@ -2,7 +2,13 @@ import { create } from 'zustand';
 import { db, checkStorageAvailability } from '@/database/db';
 import type { AppPreferences, SaveStatus } from '@/types/wedding';
 import { applyColorTheme } from '@/styles/themes';
-import { DEMO_COUPLE_GALLERY, DEMO_COUPLE_PORTRAIT, DEMO_WORKSPACE_ID } from '@/database/demoData';
+import {
+  DEMO_COUPLE_GALLERY,
+  DEMO_COUPLE_PORTRAIT,
+  DEMO_WORKSPACE_ID,
+  createOrResetDemoWorkspace,
+} from '@/database/demoData';
+import { IS_DEMO_SITE } from '@/config/appMode';
 
 interface AppState {
   initialized: boolean;
@@ -14,12 +20,16 @@ interface AppState {
   storageQuotaBytes: number;
   preferences: AppPreferences;
   mobileMenuOpen: boolean;
+  demoUpgradeModalOpen: boolean;
+  demoUpgradeFeature: string | null;
 
   initializeApp: () => Promise<void>;
   setActiveWorkspace: (workspaceId: string | null) => Promise<void>;
   updatePreferences: (patch: Partial<AppPreferences>) => Promise<void>;
   refreshStorageInfo: () => Promise<void>;
   setMobileMenuOpen: (open: boolean) => void;
+  openDemoUpgradeModal: (featureName: string) => void;
+  closeDemoUpgradeModal: () => void;
   runMutation: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
@@ -43,6 +53,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   storageQuotaBytes: 0,
   preferences: DEFAULT_PREFS,
   mobileMenuOpen: false,
+  demoUpgradeModalOpen: false,
+  demoUpgradeFeature: null,
 
   initializeApp: async () => {
     const storage = await checkStorageAvailability();
@@ -62,8 +74,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       await db.preferences.put(prefs);
     }
 
-    // Ensure activeWorkspaceId still exists in DB
-    if (prefs.activeWorkspaceId) {
+    // In Demo Website build, always auto-load and lock onto the Emily & Michael demo workspace
+    if (IS_DEMO_SITE) {
+      const existingDemo = await db.workspaces.get(DEMO_WORKSPACE_ID);
+      if (!existingDemo) {
+        await createOrResetDemoWorkspace();
+      }
+      prefs = { ...prefs, activeWorkspaceId: DEMO_WORKSPACE_ID };
+      await db.preferences.put(prefs);
+    } else if (prefs.activeWorkspaceId) {
+      // Ensure activeWorkspaceId still exists in DB
       const ws = await db.workspaces.get(prefs.activeWorkspaceId);
       if (!ws) {
         const first = await db.workspaces.orderBy('updatedAt').reverse().first();
@@ -138,6 +158,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
+  openDemoUpgradeModal: (featureName) =>
+    set({ demoUpgradeModalOpen: true, demoUpgradeFeature: featureName }),
+  closeDemoUpgradeModal: () =>
+    set({ demoUpgradeModalOpen: false, demoUpgradeFeature: null }),
 
   runMutation: async <T,>(fn: () => Promise<T>): Promise<T> => {
     set({ saveStatus: 'saving', storageError: null });

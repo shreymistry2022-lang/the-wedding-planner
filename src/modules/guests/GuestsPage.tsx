@@ -30,6 +30,7 @@ import {
 import { calculateGuestSummary } from '@/services/calculations/guests';
 import { generateId } from '@/utils/id';
 import { nowIso } from '@/utils/date';
+import { IS_DEMO_SITE } from '@/config/appMode';
 import type { Guest, GuestGroup, Household, RsvpStatus } from '@/types/wedding';
 
 const EMPTY_GUEST = {
@@ -55,6 +56,7 @@ const EMPTY_GUEST = {
 export function GuestsPage() {
   const activeWorkspaceId = useAppStore((s) => s.preferences.activeWorkspaceId);
   const runMutation = useAppStore((s) => s.runMutation);
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
   const { workspace, guests, households, seatingTables } = useWorkspaceBundle(activeWorkspaceId);
 
   const [search, setSearch] = useState('');
@@ -184,6 +186,10 @@ export function GuestsPage() {
   };
 
   const handleCsvExport = () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('Guest List CSV Export');
+      return;
+    }
     const rows = guests.map((g) => ({
       FirstName: g.firstName,
       LastName: g.lastName,

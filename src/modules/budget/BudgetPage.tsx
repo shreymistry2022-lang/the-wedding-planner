@@ -30,6 +30,7 @@ import {
 import { formatCurrency } from '@/utils/format';
 import { formatLocalDate, nowIso } from '@/utils/date';
 import { generateId } from '@/utils/id';
+import { IS_DEMO_SITE } from '@/config/appMode';
 import {
   calculateCategoryBreakdown,
   calculateFinancialSummary,
@@ -56,6 +57,7 @@ export function BudgetPage() {
   const activeWorkspaceId = useAppStore((s) => s.preferences.activeWorkspaceId);
   const dateFormat = useAppStore((s) => s.preferences.dateFormat);
   const runMutation = useAppStore((s) => s.runMutation);
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
   const { workspace, budgetCategories, expenses, payments, vendors, events } =
     useWorkspaceBundle(activeWorkspaceId);
 
@@ -185,6 +187,10 @@ export function BudgetPage() {
   };
 
   const handleExportCsv = () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('Budget CSV Export');
+      return;
+    }
     const rows = expenses.map((e) => ({
       Title: e.title,
       Category: catName(e.categoryId),
@@ -241,7 +247,13 @@ export function BudgetPage() {
             <Button variant="outline" size="sm" onClick={handleExportCsv}>
               <Download className="w-3.5 h-3.5" /> Export CSV
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                IS_DEMO_SITE ? openDemoUpgradeModal('Print Budget Report') : window.print()
+              }
+            >
               <Printer className="w-3.5 h-3.5" /> Print
             </Button>
             <Button size="sm" onClick={openAdd}>

@@ -18,6 +18,8 @@ import { ContactsPage } from '@/modules/contacts/ContactsPage';
 import { DocumentsPage } from '@/modules/documents/DocumentsPage';
 import { ReportsPage } from '@/modules/reports/ReportsPage';
 import { SettingsPage } from '@/modules/settings/SettingsPage';
+import { DemoUpgradeModal } from '@/components/common/DemoUpgradeModal';
+import { IS_DEMO_SITE } from '@/config/appMode';
 
 export function App() {
   const initialized = useAppStore((s) => s.initialized);
@@ -63,7 +65,7 @@ export function App() {
     );
   }
 
-  if (!activeWorkspaceId || creatingNew) {
+  if (!activeWorkspaceId || (creatingNew && !IS_DEMO_SITE)) {
     return (
       <OnboardingView
         onComplete={() => setCreatingNew(false)}
@@ -76,6 +78,7 @@ export function App() {
   return (
     <HashRouter>
       <AppShell onNewWedding={() => setCreatingNew(true)}>
+        <DemoUpgradeModal />
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/details" element={<WeddingDetailsPage />} />

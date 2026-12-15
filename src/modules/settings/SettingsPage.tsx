@@ -42,6 +42,7 @@ import { formatBytes } from '@/utils/format';
 import { formatLocalDate } from '@/utils/date';
 import { ALL_CURRENCIES } from '@/utils/currencies';
 import { updateWeddingWorkspace } from '@/database/repositories/workspaceRepo';
+import { IS_DEMO_SITE } from '@/config/appMode';
 import { exportBackup, triggerJsonDownload } from '@/services/backup/backupService';
 import {
   inspectBackupJson,
@@ -63,6 +64,7 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
   const storageQuotaBytes = useAppStore((s) => s.storageQuotaBytes);
   const refreshStorageInfo = useAppStore((s) => s.refreshStorageInfo);
   const runMutation = useAppStore((s) => s.runMutation);
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
 
   const backupHistory =
     useLiveQuery(() => db.backupHistory.orderBy('exportedAt').reverse().toArray(), []) ?? [];
@@ -77,6 +79,10 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
   const [deleteWsTarget, setDeleteWsTarget] = useState<{ id: string; title: string } | null>(null);
 
   const handleExportSingle = async () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('Download Full Wedding Backup');
+      return;
+    }
     if (!workspace) return;
     const res = await exportBackup(workspace.id);
     triggerJsonDownload(res.filename, res.jsonString);
@@ -108,6 +114,11 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (IS_DEMO_SITE) {
+      e.target.value = '';
+      openDemoUpgradeModal('Upload & Restore Backup');
+      return;
+    }
     setRestoreResult(null);
     const text = await file.text();
     const res = inspectBackupJson(text, file.size);
@@ -376,7 +387,14 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
             >
               <RefreshCw className="w-3.5 h-3.5" /> Reset Demo Data
             </Button>
-            <Button size="sm" onClick={onNewWedding}>
+            <Button
+              size="sm"
+              onClick={() =>
+                IS_DEMO_SITE
+                  ? openDemoUpgradeModal('Create New Private Wedding')
+                  : onNewWedding()
+              }
+            >
               <Plus className="w-3.5 h-3.5" /> New Wedding
             </Button>
           </div>

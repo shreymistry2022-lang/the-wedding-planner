@@ -36,7 +36,8 @@ import { cn } from '@/utils/format';
 import { exportBackup, triggerJsonDownload } from '@/services/backup/backupService';
 import { Badge } from '@/components/common/UI';
 import { ALL_CURRENCIES } from '@/utils/currencies';
-import { updateWeddingWorkspace } from '@/database/repositories/workspaceRepo';
+import { resetDemoWedding, updateWeddingWorkspace } from '@/database/repositories/workspaceRepo';
+import { IS_DEMO_SITE } from '@/config/appMode';
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
@@ -73,6 +74,7 @@ export function AppShell({
   const setMobileMenuOpen = useAppStore((s) => s.setMobileMenuOpen);
   const updatePreferences = useAppStore((s) => s.updatePreferences);
   const runMutation = useAppStore((s) => s.runMutation);
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
   const currentThemeId = useAppStore((s) => s.preferences.themeId) || 'classic_editorial';
   const darkMode = useAppStore((s) => Boolean(s.preferences.darkMode));
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
@@ -114,6 +116,10 @@ export function AppShell({
   const daysLeft = workspace?.weddingDate ? daysUntilDate(workspace.weddingDate) : null;
 
   const handleQuickBackup = async () => {
+    if (IS_DEMO_SITE) {
+      openDemoUpgradeModal('Full Wedding Backup');
+      return;
+    }
     if (!workspace) return;
     const res = await exportBackup(workspace.id);
     triggerJsonDownload(res.filename, res.jsonString);
@@ -235,7 +241,11 @@ export function AppShell({
                   onClick={() => {
                     setWsDropdownOpen(false);
                     setMobileMenuOpen(false);
-                    onNewWedding();
+                    if (IS_DEMO_SITE) {
+                      openDemoUpgradeModal('Create New Private Wedding');
+                    } else {
+                      onNewWedding();
+                    }
                   }}
                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-espresso hover:bg-ivory"
                 >
@@ -306,6 +316,25 @@ export function AppShell({
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
+        {IS_DEMO_SITE && (
+          <div className="bg-espresso text-cream px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 no-print">
+            <span>
+              <strong>Interactive Preview Demo:</strong> Exploring Emily &amp; Michael&apos;s
+              wedding. Backups, PDF/CSV exports &amp; private workspaces are unlocked in the Full
+              Edition.
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                const demo = await runMutation(() => resetDemoWedding());
+                await setActiveWorkspace(demo.id);
+              }}
+              className="px-2.5 py-1 rounded-md bg-cream/15 hover:bg-cream/25 text-cream font-medium transition-colors"
+            >
+              Reset Demo
+            </button>
+          </div>
+        )}
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-cream/90 backdrop-blur-sm border-b border-champagne/40 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3 min-w-0">

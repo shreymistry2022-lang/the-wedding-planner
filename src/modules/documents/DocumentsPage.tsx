@@ -16,6 +16,7 @@ import {
 import { formatBytes } from '@/utils/format';
 import { formatLocalDate, nowIso } from '@/utils/date';
 import { generateId } from '@/utils/id';
+import { IS_DEMO_SITE } from '@/config/appMode';
 import type { DocumentRecord, LocalAttachment } from '@/types/wedding';
 
 const DOC_CATEGORIES = [
@@ -40,6 +41,7 @@ export function DocumentsPage() {
   const dateFormat = useAppStore((s) => s.preferences.dateFormat);
   const runMutation = useAppStore((s) => s.runMutation);
   const refreshStorageInfo = useAppStore((s) => s.refreshStorageInfo);
+  const openDemoUpgradeModal = useAppStore((s) => s.openDemoUpgradeModal);
   const { workspace, documents } = useWorkspaceBundle(activeWorkspaceId);
 
   const [selectedCategory, setSelectedCategory] = useState(DOC_CATEGORIES[0]);
@@ -60,6 +62,11 @@ export function DocumentsPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (IS_DEMO_SITE) {
+      e.target.value = '';
+      openDemoUpgradeModal('Document Vault Uploads');
+      return;
+    }
     setErrorMsg(null);
 
     if (!ALLOWED_MIME_TYPES.has(file.type)) {
