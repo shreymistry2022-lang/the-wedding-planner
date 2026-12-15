@@ -3,6 +3,7 @@ dist
 dist-demo
 dist-standalone
 release
+/The-Wedding-Planner-Offline.zip
 .vercel
 *.local
 .DS_Store

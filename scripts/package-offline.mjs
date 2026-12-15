@@ -112,7 +112,7 @@ async function main() {
   const size1 = await createZip(offlineZip, (archive) => {
     const prefix = 'The-Wedding-Planner-Offline';
     archive.file(STANDALONE_HTML, { name: `${prefix}/index.html` });
-    archive.directory(DIST_DIR, `${prefix}/pwa`);
+    archive.glob('**/*', { cwd: DIST_DIR, ignore: ['downloads/**'] }, { prefix: `${prefix}/pwa` });
     archive.append(winServerBat, { name: `${prefix}/pwa/Start-Local-Server.bat` });
     archive.append(macServerSh, { name: `${prefix}/pwa/Start-Local-Server.sh`, mode: 0o755 });
     archive.append(readmeTxt, { name: `${prefix}/README.txt` });
@@ -126,7 +126,7 @@ async function main() {
   const size2 = await createZip(completeZip, (archive) => {
     const prefix = 'The-Wedding-Planner-Complete';
     archive.file(STANDALONE_HTML, { name: `${prefix}/Offline-App/index.html` });
-    archive.directory(DIST_DIR, `${prefix}/Offline-App/pwa`);
+    archive.glob('**/*', { cwd: DIST_DIR, ignore: ['downloads/**'] }, { prefix: `${prefix}/Offline-App/pwa` });
     archive.append(winServerBat, { name: `${prefix}/Offline-App/pwa/Start-Local-Server.bat` });
     archive.append(macServerSh, { name: `${prefix}/Offline-App/pwa/Start-Local-Server.sh`, mode: 0o755 });
     archive.append(readmeTxt, { name: `${prefix}/README.txt` });
@@ -136,6 +136,13 @@ async function main() {
     archive.append(backupPdf, { name: `${prefix}/Guides/BACKUP-RESTORE-GUIDE.pdf` });
     archive.directory(path.join(ROOT, 'docs'), `${prefix}/Guides/Markdown`);
   });
+
+  // Copy Offline ZIP into root Wedding Planner folder and public/downloads + dist/downloads
+  fs.copyFileSync(offlineZip, path.join(ROOT, 'The-Wedding-Planner-Offline.zip'));
+  fs.mkdirSync(path.join(ROOT, 'public', 'downloads'), { recursive: true });
+  fs.copyFileSync(offlineZip, path.join(ROOT, 'public', 'downloads', 'The-Wedding-Planner-Offline.zip'));
+  fs.mkdirSync(path.join(DIST_DIR, 'downloads'), { recursive: true });
+  fs.copyFileSync(offlineZip, path.join(DIST_DIR, 'downloads', 'The-Wedding-Planner-Offline.zip'));
 
   console.log(`Created ${offlineZip} (${(size1 / 1024 / 1024).toFixed(2)} MB)`);
   console.log(`Created ${completeZip} (${(size2 / 1024 / 1024).toFixed(2)} MB)`);

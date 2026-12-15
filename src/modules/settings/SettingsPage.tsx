@@ -654,7 +654,7 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-serif text-lg font-semibold">Storage & About</h2>
+          <h2 className="font-serif text-lg font-semibold">Offline Desktop App &amp; About</h2>
           <div className="text-xs space-y-1.5 text-warm-grey">
             <p>
               <strong>Application:</strong> THE WEDDING PLANNER · Version 1.0.0
@@ -669,8 +669,29 @@ export function SettingsPage({ onNewWedding }: { onNewWedding: () => void }) {
             <p>
               <strong>Privacy:</strong> 100% local-first. No personal wedding data is transmitted to
               external servers. Hosted demo and offline ZIP use separate browser storage origins —
-              use Backup & Restore to transfer data between devices or versions.
+              use Backup &amp; Restore to transfer data between devices or versions.
             </p>
+          </div>
+          <div className="pt-2">
+            {IS_DEMO_SITE ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openDemoUpgradeModal('Download Offline Desktop App (.ZIP)')}
+              >
+                <Download className="w-4 h-4" />
+                Download Offline Desktop App (.ZIP)
+              </Button>
+            ) : (
+              <a
+                href="./downloads/The-Wedding-Planner-Offline.zip"
+                download="The-Wedding-Planner-Offline.zip"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-espresso text-cream text-xs font-medium hover:bg-espresso/90 shadow-sm transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Download Offline Desktop App (.ZIP)
+              </a>
+            )}
           </div>
         </Card>
       </div>

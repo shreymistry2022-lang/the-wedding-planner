@@ -286,14 +286,24 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Local Storage Privacy Notice */}
-      <div className="p-3.5 border-t border-champagne/30 bg-ivory/70">
+      {/* Local Storage Privacy Notice & Offline App Download */}
+      <div className="p-3.5 border-t border-champagne/30 bg-ivory/70 space-y-2.5">
         <div className="flex items-start gap-2 text-[11px] text-warm-grey leading-relaxed">
           <ShieldCheck className="w-4 h-4 text-espresso/70 shrink-0 mt-0.5" />
           <p>
             Stored locally on this device. Export regular backups to protect your information.
           </p>
         </div>
+        {!IS_DEMO_SITE && (
+          <a
+            href="./downloads/The-Wedding-Planner-Offline.zip"
+            download="The-Wedding-Planner-Offline.zip"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-champagne bg-cream text-[11px] font-medium text-espresso hover:bg-dusty-rose/30 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download Offline App (.ZIP)
+          </a>
+        )}
       </div>
     </div>
   );
